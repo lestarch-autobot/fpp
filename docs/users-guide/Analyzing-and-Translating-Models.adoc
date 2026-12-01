@@ -266,8 +266,13 @@ constexpr A a = {1, 2, 3};
 static_assert(a[0] == 1, "unexpected value");
 ----
 
-This feature requires an F Prime version in which the destructor of
-`Fw::Serializable` is not virtual.
+*Required F Prime version:*
+The generated code for every enum definition, and for every array or
+struct definition whose class is a literal type, compiles only with an
+F Prime version in which `Fw::Serializable` has a `constexpr`
+constructor and a non-virtual destructor.
+This requirement applies whether or not you use the classes in
+constant expressions.
 
 *Final classes:*
 The {cpp} classes generated for enum, array, and struct definitions

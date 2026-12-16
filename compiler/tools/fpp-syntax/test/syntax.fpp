@@ -255,6 +255,7 @@ module DefinitionsAndSpecifiers {
     } omit {
       i3.c3
       .i3.c4
+      include "omitted.fppi"
     }
     @< Telemetry packet group
 

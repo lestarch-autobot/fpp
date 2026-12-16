@@ -723,38 +723,39 @@ object ExpandTemplates extends AstUnitTransformer
       ((), node)
     }
 
+  private def tlmPacketMember(
+    a: Analysis,
+    member: Ast.TlmPacketMember
+  ): Result[Ast.TlmPacketMember] = {
+    member match {
+      case Ast.TlmPacketMember.SpecInclude(node) =>
+        for ((_, file) <- defaultNode(a, node.data.file))
+          yield {
+            val nodeCopy = cloneNode(a, node, node.data.copy(file = file))
+            val specIncludeCopy = Ast.TlmPacketMember.SpecInclude(nodeCopy)
+            ((), specIncludeCopy)
+          }
+      case Ast.TlmPacketMember.TlmChannelIdentifier(node) =>
+        for {
+          componentInstance <- qualIdentNode(a, node.data.componentInstance)
+          (_, channelName) <- defaultNode(a, node.data.channelName)
+        } yield {
+          val dataCopy = node.data.copy(
+            componentInstance = componentInstance,
+            channelName = channelName
+          )
+          val nodeCopy = cloneNode(a, node, dataCopy)
+          val channelIdCopy = Ast.TlmPacketMember.TlmChannelIdentifier(nodeCopy)
+          ((), channelIdCopy)
+        }
+    }
+  }
+
   override def specTlmPacketAnnotatedNode(
     a: Analysis,
     aNode: Ast.Annotated[AstNode[Ast.SpecTlmPacket]]
   ) =
     val data = aNode._2.data
-    def tlmPacketMember(
-      a: Analysis,
-      member: Ast.TlmPacketMember
-    ): Result[Ast.TlmPacketMember] = {
-      member match {
-        case Ast.TlmPacketMember.SpecInclude(node) =>
-          for ((_, file) <- defaultNode(a, node.data.file))
-            yield {
-              val nodeCopy = cloneNode(a, node, node.data.copy(file = file))
-              val specIncludeCopy = Ast.TlmPacketMember.SpecInclude(nodeCopy)
-              ((), specIncludeCopy)
-            }
-        case Ast.TlmPacketMember.TlmChannelIdentifier(node) =>
-          for {
-            componentInstance <- qualIdentNode(a, node.data.componentInstance)
-            (_, channelName) <- defaultNode(a, node.data.channelName)
-          } yield {
-            val dataCopy = node.data.copy(
-              componentInstance = componentInstance,
-              channelName = channelName
-            )
-            val nodeCopy = cloneNode(a, node, dataCopy)
-            val channelIdCopy = Ast.TlmPacketMember.TlmChannelIdentifier(nodeCopy)
-            ((), channelIdCopy)
-          }
-      }
-    }
 
     for {
       id <- exprNodeOpt(a, data.id)
@@ -787,26 +788,9 @@ object ExpandTemplates extends AstUnitTransformer
     aNode: Ast.Annotated[AstNode[Ast.SpecTlmPacketSet]]
   ) =
     val data = aNode._2.data
-    def tlmChannelIdentifier(
-      a: Analysis,
-      node: AstNode[Ast.TlmChannelIdentifier]
-    ): ResultNode[Ast.TlmChannelIdentifier] =
-      val data = node.data
-      for {
-        componentInstance <- qualIdentNode(a, data.componentInstance)
-        (_, channelName) <- defaultNode(a, data.channelName)
-      } yield {
-        val dataCopy = data.copy(
-          componentInstance = componentInstance,
-          channelName = channelName
-        )
-        val nodeCopy = cloneNode(a, node, dataCopy)
-        ((), nodeCopy)
-      }
-
     for {
       members <- transformFlatList(a, data.members, matchTlmPacketSetMember)
-      omitted <- transformList(a, data.omitted, tlmChannelIdentifier)
+      omitted <- transformList(a, data.omitted, tlmPacketMember)
     } yield {
       val dataCopy = data.copy(members = members, omitted = omitted)
       val node = cloneAnnotatedNode(a, aNode, dataCopy)
